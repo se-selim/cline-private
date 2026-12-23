@@ -1,19 +1,15 @@
 import type { Boolean, EmptyRequest } from "@shared/proto/cline/common"
 import { useCallback, useEffect } from "react"
-import AccountView from "./components/account/AccountView"
 import ChatView from "./components/chat/ChatView"
 import HistoryView from "./components/history/HistoryView"
 import MarketplaceView from "./components/marketplace/MarketplaceView"
 import McpView from "./components/mcp/configuration/McpConfigurationView"
-import { openClinePassSubscriptionIfPending } from "./components/onboarding/clinePassSubscribe"
-import OnboardingView from "./components/onboarding/OnboardingView"
 import ProviderSetupView from "./components/onboarding/ProviderSetupView"
 import SettingsView from "./components/settings/SettingsView"
 import WorkspaceTrustView from "./components/welcome/WorkspaceTrustView"
 import WorktreesView from "./components/worktrees/WorktreesView"
 import { useClineAuth } from "./context/ClineAuthContext"
 import { useExtensionState } from "./context/ExtensionStateContext"
-import { useClineProviderCapabilities } from "./hooks/useClineProviderCapabilities"
 import { Providers } from "./Providers"
 import { UiServiceClient } from "./services/grpc-client"
 
@@ -43,9 +39,8 @@ const AppContent = () => {
 		closeMarketplaceView,
 		hideAnnouncement,
 	} = useExtensionState()
-	const { canSignUp } = useClineProviderCapabilities()
-
-	const { clineUser, organizations, activeOrganization, accountSwitch, accountSwitchError } = useClineAuth()
+	// Cline accounts are disabled in this build: there is no account view or Cline sign-in.
+	const { accountSwitch, accountSwitchError } = useClineAuth()
 
 	const showUpdateAnnouncementModal = useCallback(() => {
 		setShowAnnouncement(true)
@@ -65,20 +60,20 @@ const AppContent = () => {
 		showUpdateAnnouncementModal()
 	}, [didHydrateState, showWelcome, shouldShowAnnouncement, showAnnouncement, showUpdateAnnouncementModal])
 
-	// Open the ClinePass subscription page once auth completes. Lives here (not in OnboardingView)
-	// because handleAuthCallback unmounts onboarding before the clineUser update arrives.
+	// The account view is gone, so a stray "show account" request (an old command or deep link) closes at once.
 	useEffect(() => {
-		if (clineUser?.uid) {
-			openClinePassSubscriptionIfPending(clineUser.appBaseUrl)
+		if (showAccount) {
+			hideAccount()
 		}
-	}, [clineUser?.uid, clineUser?.appBaseUrl])
+	}, [showAccount, hideAccount])
 
 	if (!didHydrateState) {
 		return null
 	}
 
 	if (showWelcome) {
-		return canSignUp ? <OnboardingView /> : <ProviderSetupView />
+		// Bring-your-own-key setup only; the Cline sign-up onboarding is not offered.
+		return <ProviderSetupView />
 	}
 
 	if (untrustedWorkspacePath) {
@@ -100,19 +95,11 @@ const AppContent = () => {
 			{showHistory && <HistoryView onDone={hideHistory} />}
 			{showMarketplace && <MarketplaceView initialType={mcpTab ? "mcp" : undefined} onDone={closeMarketplaceView} />}
 			{showMcp && <McpView initialTab={mcpTab} onDone={closeMcpView} />}
-			{showAccount && (
-				<AccountView
-					activeOrganization={activeOrganization}
-					clineUser={clineUser}
-					onDone={hideAccount}
-					organizations={organizations}
-				/>
-			)}
 			{showWorktrees && <WorktreesView onDone={hideWorktrees} />}
 			{/* Do not conditionally load ChatView, it's expensive and there's state we don't want to lose (user input, disableInput, askResponse promise, etc.) */}
 			<ChatView
 				hideAnnouncement={hideAnnouncement}
-				isHidden={showSettings || showHistory || showMarketplace || showMcp || showAccount || showWorktrees}
+				isHidden={showSettings || showHistory || showMarketplace || showMcp || showWorktrees}
 				showAnnouncement={showAnnouncement}
 				showHistoryView={navigateToHistory}
 			/>

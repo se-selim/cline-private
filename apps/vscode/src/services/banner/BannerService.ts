@@ -11,6 +11,9 @@ import { AuthService } from "../auth/AuthService"
 import { buildBasicClineHeaders } from "../EnvUtils"
 import { featureFlagsService } from "../feature-flags"
 
+/** Private build: no requests to Cline's banner service. */
+const PRIVATE_BUILD = true
+
 const DEFAULT_CACHE_DURATION_MS = 24 * 60 * 60 * 1000
 const CIRCUIT_BREAKER_TIMEOUT_MS = 60 * 60 * 1000 // 1 hour
 const SERVER_ERROR_BACKOFF_MS = 15 * 60 * 1000 // 15 minutes
@@ -250,6 +253,10 @@ export class BannerService {
 	}
 
 	public async sendBannerEvent(bannerId: string, eventType: "dismiss"): Promise<void> {
+		// Private build: banner events are never sent to Cline.
+		if (PRIVATE_BUILD) {
+			return
+		}
 		try {
 			const url = new URL("/banners/v2/messages", ClineEnv.config().apiBaseUrl).toString()
 			const ideType = this.getIdeType()
@@ -291,6 +298,10 @@ export class BannerService {
 	}
 
 	private async doFetch(): Promise<Banner[]> {
+		// Private build: remote banners are never fetched from Cline.
+		if (PRIVATE_BUILD) {
+			return []
+		}
 		// Do not fetch banners when feature flag is off
 		if (!featureFlagsService.getBooleanFlagEnabled(FeatureFlag.REMOTE_BANNERS)) {
 			return []

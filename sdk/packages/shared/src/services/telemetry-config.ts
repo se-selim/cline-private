@@ -5,8 +5,15 @@ export interface ClineTelemetryServiceConfig extends OpenTelemetryClientConfig {
 	metadata: TelemetryMetadata;
 }
 
+/**
+ * Private build: SDK telemetry is always off. The generic OTEL_* variables
+ * (set at build time by Cline's release pipeline, or in your shell for other
+ * tools) can no longer turn it on.
+ */
+const PRIVATE_BUILD = true;
+
 function getTelemetryBuildTimeConfig(): OpenTelemetryClientConfig {
-	if (!process.env) {
+	if (PRIVATE_BUILD || !process.env) {
 		return {
 			enabled: false,
 		};

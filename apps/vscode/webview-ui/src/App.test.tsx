@@ -10,7 +10,6 @@ vi.mock("./context/ExtensionStateContext", () => ({ useExtensionState: vi.fn() }
 vi.mock("./context/ClineAuthContext", () => ({ useClineAuth: () => ({}) }))
 vi.mock("./components/onboarding/OnboardingView", () => ({ default: () => <div>Original onboarding</div> }))
 vi.mock("./components/onboarding/ProviderSetupView", () => ({ default: () => <div>Provider setup</div> }))
-vi.mock("./components/onboarding/clinePassSubscribe", () => ({ openClinePassSubscriptionIfPending: vi.fn() }))
 
 function renderOnboarding(clineProviderStage?: ClineProviderStage) {
 	vi.mocked(useExtensionState).mockReturnValue({
@@ -23,9 +22,10 @@ function renderOnboarding(clineProviderStage?: ClineProviderStage) {
 }
 
 describe("App onboarding", () => {
-	it("keeps original onboarding when the flag is off", () => {
+	it("uses provider setup, never the Cline sign-up onboarding, with no stage set", () => {
 		renderOnboarding()
-		expect(screen.getByText("Original onboarding")).toBeInTheDocument()
+		expect(screen.getByText("Provider setup")).toBeInTheDocument()
+		expect(screen.queryByText("Original onboarding")).not.toBeInTheDocument()
 	})
 
 	it.each(["paused", "warning", "removed"] as const)("uses provider setup for %s stage", (stage) => {

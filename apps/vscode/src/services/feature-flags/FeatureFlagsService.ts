@@ -1,4 +1,4 @@
-import { resolveClineProviderStage } from "@/shared/cline-provider-stage"
+import { CLINE_PROVIDER_DISABLED_STAGE } from "@/shared/cline-provider-stage"
 import { FEATURE_FLAGS, FeatureFlag, FeatureFlagDefaultValue } from "@/shared/services/feature-flags/feature-flags"
 import { Logger } from "@/shared/services/Logger"
 import { telemetryService } from "../telemetry"
@@ -121,12 +121,8 @@ export class FeatureFlagsService {
 	}
 
 	public getClineProviderStage() {
-		// Read the variant separately: a JSON payload must never enable a false flag.
-		const flags = this.cacheInfo.flagsPayload
-		return resolveClineProviderStage(
-			flags?.featureFlags?.[FeatureFlag.CLINE_PROVIDER_STAGE],
-			flags?.featureFlagPayloads?.[FeatureFlag.CLINE_PROVIDER_STAGE],
-		)
+		// Cline accounts and the Cline provider are disabled in this build, whatever the remote flag says.
+		return CLINE_PROVIDER_DISABLED_STAGE
 	}
 
 	public getWorktreesEnabled(): boolean {

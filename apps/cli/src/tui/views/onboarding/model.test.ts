@@ -1,3 +1,4 @@
+import { getClineProviderStage } from "../../../utils/cline-provider-stage";
 import { describe, expect, it, vi } from "vitest";
 import { getLocalCliInfo } from "../../../utils/local-cli";
 
@@ -33,31 +34,26 @@ describe("onboarding model helpers", () => {
 		).toBe(true);
 	});
 
-	it("offers provider setup and Cline sign-in only while a provider stage is active", () => {
-		const options = getMainMenuOptions({
-			isClinePassEnabled: true,
-			clineProviderStage: { stage: "paused" },
-		});
-		expect(options.map((option) => option.value)).toEqual([
-			"openai-codex",
-			"local",
-			"byo",
-			"cline",
-		]);
-		expect(options.at(-1)?.label).toBe("Sign in to Cline");
-		expect(
-			getMainMenuOptions({ clineProviderStage: { stage: "warning" } }).at(-1)
-				?.label,
-		).toBe("Sign in to Cline");
-	});
-
-	it("keeps Cline sign-in in onboarding once the provider is removed", () => {
+	it.each([
+		"paused",
+		"warning",
+		"removed",
+	] as const)("offers no Cline sign-in in the %s stage", (stage) => {
 		expect(
 			getMainMenuOptions({
 				isClinePassEnabled: true,
-				clineProviderStage: { stage: "removed" },
+				clineProviderStage: { stage },
 			}).map((option) => option.value),
-		).toEqual(["openai-codex", "local", "byo", "cline"]);
+		).toEqual(["openai-codex", "local", "byo"]);
+	});
+
+	it("offers no Cline sign-in in this build", () => {
+		expect(
+			getMainMenuOptions({
+				isClinePassEnabled: true,
+				clineProviderStage: getClineProviderStage(),
+			}).map((option) => option.value),
+		).toEqual(["openai-codex", "local", "byo"]);
 	});
 
 	it("maps provider catalog entries into onboarding provider entries", () => {

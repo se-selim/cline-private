@@ -11,6 +11,9 @@ import { OpenTelemetryTelemetryProvider } from "./providers/opentelemetry/OpenTe
 import { PostHogClientProvider } from "./providers/posthog/PostHogClientProvider"
 import { PostHogTelemetryProvider } from "./providers/posthog/PostHogTelemetryProvider"
 
+/** Private build: no build-time telemetry collector. */
+const PRIVATE_BUILD = true
+
 /**
  * Configuration for telemetry providers
  */
@@ -109,7 +112,9 @@ export class TelemetryProviderFactory {
 
 		// Skip build-time OTEL in selfHosted mode - enterprise customers should not send telemetry to Cline's collector
 		// Note: Runtime env OTEL and remote config OTEL are still allowed (user/org explicitly configured them)
-		const otelConfig = getValidOpenTelemetryConfig()
+		// Private build: never use a collector baked in at build time; only the
+		// CLINE_OTEL_* variables you set yourself (below) can enable OpenTelemetry.
+		const otelConfig = PRIVATE_BUILD ? undefined : getValidOpenTelemetryConfig()
 		if (!ClineEndpoint.isSelfHosted() && otelConfig) {
 			configs.push({
 				type: "opentelemetry",

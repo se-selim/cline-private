@@ -1,16 +1,10 @@
 import {
 	type ClineProviderStage,
 	clineProviderCapabilities,
-	clineProviderStageNotice,
 	clineProviderStageTitle,
 	isClineProvider,
-	resolveClineProviderStage,
 } from "@cline/shared";
 import type { CliMigrationNotice } from "../kanban-migration/notice";
-import {
-	CLINE_PROVIDER_STAGE_FLAG,
-	getCliFeatureFlagsService,
-} from "./feature-flags";
 
 export {
 	type ClineProviderStage,
@@ -18,15 +12,26 @@ export {
 	resolveClineProviderStage,
 } from "@cline/shared";
 
+/**
+ * This build does not offer Cline accounts: no Cline sign-up, sign-in, credits,
+ * ClinePass or Cline provider. Every Cline-provider gate reads this fixed
+ * "removed" stage instead of the remote feature flag, so only bring-your-own-key
+ * providers (Anthropic, OpenAI, OpenRouter, ...) are offered.
+ */
+export const CLINE_PROVIDER_DISABLED_STAGE: ClineProviderStage = {
+	stage: "removed",
+	announcement: {
+		title: "Cline accounts are not available in this build",
+		message:
+			"Choose another provider, such as Anthropic, OpenAI or OpenRouter, with your own API key to continue. Your tasks and settings are not affected.",
+	},
+};
+
 export function getClineProviderStage(
-	service = getCliFeatureFlagsService(),
+	_service?: unknown,
 ): ClineProviderStage | undefined {
-	// Read the variant separately: a JSON payload must never enable a false flag.
-	const flags = service.getCacheSnapshot().flagsPayload;
-	return resolveClineProviderStage(
-		flags?.featureFlags?.[CLINE_PROVIDER_STAGE_FLAG],
-		flags?.featureFlagPayloads?.[CLINE_PROVIDER_STAGE_FLAG],
-	);
+	// Cline accounts and the Cline provider are disabled in this build, whatever the remote flag says.
+	return CLINE_PROVIDER_DISABLED_STAGE;
 }
 
 /** Capabilities for the cached CLI stage; see clineProviderCapabilities. */
@@ -74,23 +79,14 @@ export function assertClineProviderAvailable(
 	}
 }
 
-/** The notice for a Cline-managed provider in the warning or removed stage. */
+/**
+ * The ClinePass retirement notice is not shown in this build: Cline accounts are
+ * disabled outright, and a task on a Cline provider stops with
+ * clineProviderRemovedMessage, which says how to pick another provider.
+ */
 export function getClineProviderStageNotice(
-	providerId: string,
-	stage = getClineProviderStage(),
+	_providerId: string,
+	_stage = getClineProviderStage(),
 ): CliMigrationNotice | undefined {
-	if (!isClineProvider(providerId)) return undefined;
-	const notice = clineProviderStageNotice(stage, "tasks");
-	if (!notice) return undefined;
-	return {
-		// One id per stage, so closing the warning does not hide the removal.
-		id: `cline-cli-cline-provider-${notice.stage}`,
-		title: notice.title,
-		body: notice.message,
-		url: notice.announcementUrl,
-		openLabel: "Read the announcement",
-		refundsUrl: notice.refundsUrl,
-		anyView: true,
-		providerStage: notice.stage,
-	};
+	return undefined;
 }

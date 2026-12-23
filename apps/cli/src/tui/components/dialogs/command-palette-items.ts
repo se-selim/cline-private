@@ -80,13 +80,6 @@ const ACTION_ITEMS: Array<{
 		keywords: ["plugins", "extensions", "settings"],
 	},
 	{
-		action: "account",
-		label: "Open Account",
-		shortcut: "Opt+A",
-		description: "View or switch your Cline account",
-		keywords: ["account", "login", "auth", "cline"],
-	},
-	{
 		action: "compact",
 		label: "Compact Context",
 		shortcut: "Opt+X",

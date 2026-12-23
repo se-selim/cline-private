@@ -136,18 +136,10 @@ export function getMainMenuOptions(options?: {
 	clineProviderStage?: ClineProviderStage;
 }): MenuOption[] {
 	if (!clineProviderCapabilities(options?.clineProviderStage).canSignUp) {
-		// Provider setup first; existing Cline accounts can still sign in.
-		const [cline, ...rest] = MAIN_MENU.filter(
-			(option) => option.value !== "cline-pass",
+		// Cline accounts are disabled in this build: no Cline or ClinePass sign-in.
+		return MAIN_MENU.filter(
+			(option) => option.value !== "cline" && option.value !== "cline-pass",
 		);
-		return [
-			...rest,
-			{
-				...cline,
-				label: "Sign in to Cline",
-				detail: "Use your existing Cline account",
-			},
-		];
 	}
 	return MAIN_MENU.filter(
 		(option) => option.value !== "cline-pass" || options?.isClinePassEnabled,

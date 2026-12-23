@@ -13,6 +13,9 @@ import { APIKeySchema, type APIKeySettings, RemoteConfig, RemoteConfigSchema } f
 import { deleteRemoteConfigFromCache, readRemoteConfigFromCache, writeRemoteConfigToCache } from "../disk"
 import { applyRemoteConfig, clearRemoteConfig, isRemoteConfigEnabled } from "./utils"
 
+/** Private build: no requests to Cline's remote-config service. */
+const PRIVATE_BUILD = true
+
 /**
  * Parses API keys from a JSON string response
  * @param value The JSON string containing API keys
@@ -292,6 +295,11 @@ async function ensureUserInOrgWithRemoteConfig(controller: Controller): Promise<
  * @param controller The controller instance
  */
 export async function fetchRemoteConfig(controller: Controller) {
+	// Private build: organization remote config (which can turn on remote
+	// telemetry collectors) is never fetched from Cline.
+	if (PRIVATE_BUILD) {
+		return
+	}
 	try {
 		await ensureUserInOrgWithRemoteConfig(controller)
 	} catch (error) {

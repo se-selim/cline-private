@@ -33,32 +33,22 @@ class DeferredFeatureFlagsProvider implements IFeatureFlagsProvider {
 }
 
 describe("FeatureFlagsService", () => {
-	it("reads the stage from the variant and copy from the payload", async () => {
+	it.each([
+		["removed", { title: "Retired", supportUrl: "https://example.com/support" }],
+		[false, { title: "Retired" }],
+		[undefined, undefined],
+	])("always reports Cline accounts as disabled (flag %p)", async (variant, payload) => {
 		const { FeatureFlagsService } = await import("./FeatureFlagsService")
+		const { CLINE_PROVIDER_DISABLED_STAGE } = await import("@/shared/cline-provider-stage")
 		const provider = new DeferredFeatureFlagsProvider()
 		const service = new FeatureFlagsService(provider)
 		const poll = service.poll(null)
 		provider.pending[0].resolve({
-			featureFlags: { [FeatureFlag.CLINE_PROVIDER_STAGE]: "removed" },
-			featureFlagPayloads: {
-				[FeatureFlag.CLINE_PROVIDER_STAGE]: { title: "Retired", supportUrl: "https://example.com/support" },
-			},
+			featureFlags: variant === undefined ? {} : { [FeatureFlag.CLINE_PROVIDER_STAGE]: variant },
+			featureFlagPayloads: payload ? { [FeatureFlag.CLINE_PROVIDER_STAGE]: payload } : {},
 		})
 		await poll
-		expect(service.getClineProviderStage()).toMatchObject({ stage: "removed", announcement: { title: "Retired" } })
-	})
-
-	it("does not treat a payload as an enabled flag", async () => {
-		const { FeatureFlagsService } = await import("./FeatureFlagsService")
-		const provider = new DeferredFeatureFlagsProvider()
-		const service = new FeatureFlagsService(provider)
-		const poll = service.poll(null)
-		provider.pending[0].resolve({
-			featureFlags: { [FeatureFlag.CLINE_PROVIDER_STAGE]: false },
-			featureFlagPayloads: { [FeatureFlag.CLINE_PROVIDER_STAGE]: { title: "Retired" } },
-		})
-		await poll
-		expect(service.getClineProviderStage()).toBeUndefined()
+		expect(service.getClineProviderStage()).toBe(CLINE_PROVIDER_DISABLED_STAGE)
 	})
 
 	it("keeps the last good stage when a later fetch fails", async () => {

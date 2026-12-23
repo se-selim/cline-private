@@ -1,5 +1,3 @@
-import { BUILD_CONSTANTS } from "../../constants"
-
 export interface PostHogClientConfig {
 	/**
 	 * The main API key for PostHog telemetry service.
@@ -37,17 +35,27 @@ const useDevEnv = process.env.IS_DEV === "true" || process.env.CLINE_ENVIRONMENT
  * defined in the .github/workflows/ext-vscode-publish-stable.yml workflow.
  * NOTE: The development environment variables should be retrieved from 1password shared vault.
  */
+/**
+ * Private build: PostHog is turned off outright. No API keys are read, even if
+ * TELEMETRY_SERVICE_API_KEY / ERROR_SERVICE_API_KEY are set at build time or in
+ * the environment, so usage telemetry, error reports, feature-flag polling and
+ * webview analytics never leave the machine.
+ */
 export const posthogConfig: PostHogClientConfig = {
-	apiKey: BUILD_CONSTANTS.TELEMETRY_SERVICE_API_KEY,
-	errorTrackingApiKey: BUILD_CONSTANTS.ERROR_SERVICE_API_KEY,
+	apiKey: undefined,
+	errorTrackingApiKey: undefined,
 	host: "https://data.cline.bot",
 	uiHost: useDevEnv ? "https://us.i.posthog.com" : "https://us.posthog.com",
-	enableErrorAutocapture: BUILD_CONSTANTS.ENABLE_ERROR_AUTOCAPTURE === "true",
+	enableErrorAutocapture: false,
 }
 
 const isTestEnv = process.env.E2E_TEST === "true" || process.env.IS_TEST === "true"
 
 export function isPostHogConfigValid(config: PostHogClientConfig): config is PostHogClientValidConfig {
+	// Private build: PostHog is never used.
+	if (config === posthogConfig) {
+		return false
+	}
 	// Allow invalid config in test environment to enable mocking and stubbing
 	if (isTestEnv) {
 		return false

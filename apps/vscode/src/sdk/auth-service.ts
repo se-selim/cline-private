@@ -41,6 +41,9 @@ import { Logger } from "@/shared/services/Logger"
 import { openExternal } from "@/utils/env"
 import { getProviderSettingsManager } from "./provider-migration"
 
+/** Private build: no Cline account sessions. */
+const PRIVATE_BUILD = true
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -970,6 +973,13 @@ export class AuthService {
 	 * live in providers.json, user info is fetched fresh each session.
 	 */
 	async restoreRefreshTokenAndRetrieveAuthInfo(): Promise<void> {
+		// Private build: Cline accounts are disabled, so a Cline session saved by an
+		// earlier install is never restored or refreshed against Cline's servers.
+		if (PRIVATE_BUILD) {
+			this._authenticated = false
+			this._clineAuthInfo = null
+			return
+		}
 		try {
 			const creds = readClineCredentials()
 			if (!creds) {

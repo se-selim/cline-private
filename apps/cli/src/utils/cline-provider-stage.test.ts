@@ -1,31 +1,43 @@
-import {
-	CLINE_PROVIDER_ANNOUNCEMENT_URL,
-	CLINE_PROVIDER_END_DATE,
-	CLINE_PROVIDER_REFUNDS_URL,
-} from "@cline/shared";
 import { describe, expect, it } from "vitest";
 import {
+	CLINE_PROVIDER_DISABLED_STAGE,
 	CLINE_PROVIDER_REMOVED_GUIDANCE,
 	ClineProviderRemovedError,
 	clineProviderRemovedMessage,
+	getClineProviderCapabilities,
+	getClineProviderStage,
 	getClineProviderStageNotice,
 	isClineProviderRemoved,
 } from "./cline-provider-stage";
+
+describe("getClineProviderStage", () => {
+	it("always disables Cline accounts in this build", () => {
+		expect(getClineProviderStage()).toBe(CLINE_PROVIDER_DISABLED_STAGE);
+		expect(getClineProviderCapabilities()).toMatchObject({
+			canSignUp: false,
+			canPurchase: false,
+			canStartCloud: false,
+			canUseClineProvider: false,
+		});
+	});
+});
 
 describe("isClineProviderRemoved", () => {
 	it.each(["cline", "cline-pass"])("blocks only removed %s", (provider) => {
 		expect(isClineProviderRemoved(provider, { stage: "warning" })).toBe(false);
 		expect(isClineProviderRemoved(provider, { stage: "removed" })).toBe(true);
+		expect(isClineProviderRemoved(provider)).toBe(true);
 		expect(isClineProviderRemoved("anthropic", { stage: "removed" })).toBe(
 			false,
 		);
+		expect(isClineProviderRemoved("anthropic")).toBe(false);
 	});
 
 	it("uses a typed error with the guidance", () => {
 		const error = new ClineProviderRemovedError();
 		expect(error).toBeInstanceOf(ClineProviderRemovedError);
 		expect(error.message).toBe(
-			`Cline credits and ClinePass ended on ${CLINE_PROVIDER_END_DATE}. Choose another provider with /settings or \`cline auth\` to continue. Your tasks and settings are not affected.`,
+			"Cline accounts are not available in this build. Choose another provider with /settings or `cline auth` to continue. Your tasks and settings are not affected.",
 		);
 	});
 
@@ -46,47 +58,11 @@ describe("isClineProviderRemoved", () => {
 });
 
 describe("getClineProviderStageNotice", () => {
-	it("shows only for Cline providers in the warning and removed stages", () => {
+	it("shows no ClinePass retirement notice", () => {
+		expect(getClineProviderStageNotice("cline")).toBeUndefined();
 		expect(
-			getClineProviderStageNotice("anthropic", { stage: "warning" }),
+			getClineProviderStageNotice("cline-pass", { stage: "warning" }),
 		).toBeUndefined();
-		expect(
-			getClineProviderStageNotice("cline", { stage: "paused" }),
-		).toBeUndefined();
-		expect(
-			getClineProviderStageNotice("cline-pass", { stage: "removed" }),
-		).toMatchObject({
-			id: "cline-cli-cline-provider-removed",
-			title: `Cline credits and ClinePass ended on ${CLINE_PROVIDER_END_DATE}`,
-			providerStage: "removed",
-		});
-	});
-
-	it("uses the shared copy and links, with payload overrides", () => {
-		expect(getClineProviderStageNotice("cline", { stage: "warning" })).toEqual({
-			id: "cline-cli-cline-provider-warning",
-			title: `Cline credits and ClinePass end on ${CLINE_PROVIDER_END_DATE}`,
-			body: expect.stringContaining(
-				`here: ${CLINE_PROVIDER_ANNOUNCEMENT_URL}\n\nYou can keep using your Cline account until ${CLINE_PROVIDER_END_DATE}.`,
-			),
-			url: CLINE_PROVIDER_ANNOUNCEMENT_URL,
-			openLabel: "Read the announcement",
-			refundsUrl: CLINE_PROVIDER_REFUNDS_URL,
-			anyView: true,
-			providerStage: "warning",
-		});
-		const notice = getClineProviderStageNotice("cline", {
-			stage: "warning",
-			announcement: {
-				message: "Custom",
-				supportUrl: "https://example.com/support",
-			},
-		});
-		expect(notice).toMatchObject({
-			title: `Cline credits and ClinePass end on ${CLINE_PROVIDER_END_DATE}`,
-			body: "Custom",
-			url: "https://example.com/support",
-			refundsUrl: CLINE_PROVIDER_REFUNDS_URL,
-		});
+		expect(getClineProviderStageNotice("anthropic")).toBeUndefined();
 	});
 });

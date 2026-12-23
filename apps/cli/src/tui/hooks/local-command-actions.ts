@@ -39,10 +39,7 @@ export function runLocalSlashCommandAction(
 	if (normalized === "mcp") {
 		return input.openMcpManager().then(() => true);
 	}
-	if (normalized === "account") {
-		input.openAccount();
-		return true;
-	}
+	// "/account" (Cline account) is not available: Cline accounts are disabled in this build.
 	if (normalized === "model") {
 		input.openModelSelector();
 		return true;

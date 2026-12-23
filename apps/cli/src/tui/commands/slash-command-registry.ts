@@ -68,10 +68,6 @@ const TUI_LOCAL_COMMANDS: Array<{
 		description: "Change color theme",
 	},
 	{
-		name: "account",
-		description: "View Cline account",
-	},
-	{
 		name: "mcp",
 		description: "Manage MCP servers",
 	},

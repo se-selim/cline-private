@@ -3,6 +3,9 @@ import ogs from "open-graph-scraper"
 import { fetch, getAxiosSettings } from "@/shared/net"
 import { Logger } from "@/shared/services/Logger"
 
+/** Private build: no automatic requests to URLs that appear in chat. */
+const PRIVATE_BUILD = true
+
 export interface OpenGraphData {
 	title?: string
 	description?: string
@@ -18,6 +21,11 @@ export interface OpenGraphData {
  * @returns Promise resolving to OpenGraphData
  */
 export async function fetchOpenGraphData(url: string): Promise<OpenGraphData> {
+	// Private build: never fetch a URL just because it appears in chat. A link
+	// in a model or MCP reply could carry your data to that site.
+	if (PRIVATE_BUILD) {
+		return { url }
+	}
 	try {
 		const options = {
 			url: url,
@@ -91,6 +99,10 @@ export async function fetchOpenGraphData(url: string): Promise<OpenGraphData> {
  * @returns Promise resolving to boolean indicating if the URL is an image
  */
 export async function detectImageUrl(url: string): Promise<boolean> {
+	// Private build: never probe a URL from chat (see fetchOpenGraphData).
+	if (PRIVATE_BUILD) {
+		return false
+	}
 	try {
 		const response = await axios.head(url, {
 			headers: {
