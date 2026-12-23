@@ -1,3 +1,35 @@
+> [!IMPORTANT]
+> **This project was built using a fork of the [Cline repository (cline/cline)](https://github.com/cline/cline).**
+> It is an unofficial, modified build based on Cline v4.1.30 (upstream commit [`9989d1432`](https://github.com/cline/cline/commit/9989d14323e87ca176c90916100e9437751b9129)).
+> It is not made, endorsed or supported by Cline Bot Inc. For the official version, use the upstream repository.
+
+## What is different in this fork
+
+- Cline account sign-in, sign-up, credits, ClinePass and the Cline provider are removed from the interface. You use your own API key with a provider such as Anthropic, OpenAI or OpenRouter.
+- PostHog analytics, error reporting and feature-flag polling are turned off, and SDK telemetry is always off. In the VS Code extension, OpenTelemetry can only be enabled by `CLINE_OTEL_*` variables you set yourself.
+- The VS Code extension does not fetch remote configuration or banners from Cline, and does not load link previews for URLs that appear in chat.
+- The VS Code extension has its own ID, `selim-private.claude-dev`, and appears as "Cline (Private)", so it installs separately from the official extension.
+
+The first commit in this repository is the unmodified upstream source. The second commit, "Remove Cline accounts and lock down telemetry", shows every source file that was changed.
+
+## Install the VS Code extension
+
+Download [`cline-private-4.1.30.vsix`](cline-private-4.1.30.vsix), then run:
+
+```bash
+code --install-extension cline-private-4.1.30.vsix
+```
+
+Or, in VS Code, open the Extensions view, choose the `...` menu, then **Install from VSIX...**.
+
+## License
+
+Cline is Copyright 2026 Cline Bot Inc. and licensed under the [Apache License 2.0](LICENSE). The modifications here are distributed under the same license.
+
+---
+
+*The original Cline README follows. Its links, badges and install instructions refer to the official project.*
+
 <p align="center">
   <img src="assets/icons/icon.png" width="80" alt="Cline" />
 </p>
